@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Panel Admin – TecSpot</title>
+  <link rel="stylesheet" href="test.css">
+  <style>
+    .admin-wrap{ max-width:1100px; margin:0 auto; padding:10px 16px 40px; }
+    .toolbar{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:10px 0 14px; }
+    .toolbar .field{ display:flex; gap:8px; align-items:center; background:var(--card); border:1px solid rgba(0,0,0,.06); padding:8px 10px; border-radius:12px; }
+    html[data-theme="dark"] .toolbar .field{ border-color:rgba(255,255,255,.06); }
+    .toolbar input, .toolbar select{ border:1px solid color-mix(in srgb, var(--brand) 30%, transparent); border-radius:10px; padding:8px 10px; background:#fff; color:#0b1a10; outline:none; }
+    html[data-theme="dark"] .toolbar input, html[data-theme="dark"] .toolbar select{ background:#0f1412; color:#e5f7ec; }
+    .toolbar input:focus, .toolbar select:focus{ border-color:var(--brand); box-shadow:0 0 0 3px var(--ring); }
+    .cards{ display:grid; gap:12px; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); margin-bottom:14px; }
+    .card-kpi{ background:var(--card); border:1px solid rgba(0,0,0,.06); border-radius:16px; padding:14px 16px; box-shadow:var(--shadow); }
+    html[data-theme="dark"] .card-kpi{ border-color:rgba(255,255,255,.06); }
+    .card-kpi h4{ margin:0 0 6px; font-size:14px; color:var(--muted); }
+    .card-kpi .big{ font-size:28px; font-weight:900; }
+    .card-kpi .sub{ font-size:12px; color:var(--muted); }
+    .table-wrap{ background:var(--card); border:1px solid rgba(0,0,0,.06); border-radius:16px; box-shadow:var(--shadow); overflow:auto; }
+    html[data-theme="dark"] .table-wrap{ border-color:rgba(255,255,255,.06); }
+    table{ width:100%; border-collapse:collapse; font-size:14px; }
+    thead th{ text-align:left; padding:10px; position:sticky; top:0; background:color-mix(in srgb, var(--brand) 14%, var(--card)); border-bottom:1px solid color-mix(in srgb, var(--brand) 30%, transparent); white-space:nowrap; }
+    tbody td{ padding:10px; border-bottom:1px solid rgba(0,0,0,.06); vertical-align:top; }
+    html[data-theme="dark"] tbody td{ border-color:rgba(255,255,255,.06); }
+    tbody tr:nth-child(even){ background:color-mix(in srgb, var(--brand) 6%, transparent); }
+    .badge{ display:inline-block; padding:.15rem .45rem; border-radius:999px; background:color-mix(in srgb, var(--brand) 22%, transparent); border:1px solid color-mix(in srgb, var(--brand) 40%, transparent); color:var(--text); font-weight:800; font-size:12px; }
+    .nowrap{ white-space:nowrap; }
+    .empty{ text-align:center; padding:24px; color:var(--muted); }
+  </style>
+</head>
+<body>
+  <button id="themeToggle" class="theme-toggle" aria-label="Cambiar tema">🌙</button>
+
+  <header class="page-header">
+    <h1>📊 Panel Administrativo TecSpot</h1>
+  </header>
+
+  <main class="admin-wrap">
+    <section class="toolbar">
+      <div class="field">
+        <label for="filterCareer">Modalidad:</label>
+        <select id="filterCareer">
+          <option value="">Todas</option>
+          <option value="informatica">Informática</option>
+          <option value="alimentos">Alimentos</option>
+          <option value="turismo">Turismo</option>
+          <option value="electronica">Electrónica</option>
+          <option value="electromecanica">Electromecánica</option>
+          <option value="renovables">Tecnologías Renovables</option>
+          <option value="mmo">Maestro Mayor de Obra</option>
+          <option value="quimica">Química</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="search">Buscar:</label>
+        <input id="search" placeholder="Nombre, correo o texto de resultado…"/>
+      </div>
+
+      <button id="btnExport" class="btn">Exportar CSV</button>
+      <button id="btnClear" class="btn danger">Borrar todo</button>
+      <button id="btnLogout" class="btn ghost">Cerrar sesión</button>
+    </section>
+
+    <section class="cards">
+      <div class="card-kpi">
+        <h4>Participantes</h4>
+        <div class="big" id="k_total">0</div>
+        <div class="sub" id="k_last">–</div>
+      </div>
+      <div class="card-kpi">
+        <h4>Modalidad más elegida</h4>
+        <div class="big" id="k_top">–</div>
+        <div class="sub" id="k_top_count">–</div>
+      </div>
+      <div class="card-kpi">
+        <h4>Último acceso</h4>
+        <div class="big" id="k_lastLogin">–</div>
+        <div class="sub">Según registros de login</div>
+      </div>
+    </section>
+
+    <section class="table-wrap">
+      <table id="tbl">
+        <thead>
+          <tr>
+            <th class="nowrap">Fecha</th>
+            <th>Nombre</th>
+            <th>Correo</th>
+            <th>Modalidad</th>
+            <th>% del total</th>
+            <th>Resultado</th>
+            <th>Comentario</th>
+          </tr>
+        </thead>
+        <tbody id="tbody">
+          <tr><td colspan="7" class="empty">Sin registros aún.</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    // THEME TOGGLE
+    (function(){
+      const KEY='ts_theme';
+      const root=document.documentElement;
+      const btn=document.getElementById('themeToggle');
+      function apply(theme){
+        root.setAttribute('data-theme', theme);
+        localStorage.setItem(KEY, theme);
+        if(btn) btn.textContent = theme==='dark' ? '☀️' : '🌙';
+      }
+      const saved = localStorage.getItem(KEY);
+      apply(saved || 'light');
+      btn?.addEventListener('click', ()=>{
+        const next = root.getAttribute('data-theme')==='dark' ? 'light' : 'dark';
+        apply(next);
+      });
+    })();
+
+    // ADMIN
+    const tbody = document.getElementById('tbody');
+    const kTotal = document.getElementById('k_total');
+    const kLast = document.getElementById('k_last');
+    const kTop = document.getElementById('k_top');
+    const kTopCount = document.getElementById('k_top_count');
+    const kLastLogin = document.getElementById('k_lastLogin'); // ← corregido
+
+    const filterCareer = document.getElementById('filterCareer');
+    const search = document.getElementById('search');
+    const btnExport = document.getElementById('btnExport');
+    const btnClear = document.getElementById('btnClear');
+    const btnLogout = document.getElementById('btnLogout');
+
+    const careersMap = {
+      informatica:"Informática", alimentos:"Alimentos", turismo:"Turismo",
+      electronica:"Electrónica", electromecanica:"Electromecánica",
+      renovables:"Tecnologías Renovables", mmo:"Maestro Mayor de Obra", quimica:"Química"
+    };
+
+    function getSubs(){ return JSON.parse(localStorage.getItem('ts_submissions')||"[]"); }
+    function getLogins(){ return JSON.parse(localStorage.getItem('ts_logins')||"[]"); }
+
+    function fmtDate(iso){
+      if(!iso) return "–";
+      const d = new Date(iso);
+      const dd = d.toLocaleDateString('es-AR',{year:'numeric',month:'2-digit',day:'2-digit'});
+      const hh = d.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
+      return `${dd} ${hh}`;
+    }
+
+    function render(){
+      const all = getSubs();
+      const q = (search.value||"").toLowerCase().trim();
+      const c = (filterCareer.value||"").trim();
+
+      const rows = all.filter(r=>{
+        const byCareer = c ? r.careerKey===c : true;
+        const blob = `${r.name} ${r.email} ${r.careerText} ${r.comment}`.toLowerCase();
+        const bySearch = q ? blob.includes(q) : true;
+        return byCareer && bySearch;
+      });
+
+      // KPIs
+      kTotal.textContent = all.length;
+      kLast.textContent = all.length ? `Último: ${fmtDate(all[all.length-1].date)}` : "–";
+
+      const counts = {};
+      for(const r of all){ counts[r.careerKey] = (counts[r.careerKey]||0)+1; }
+      const sorted = Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+      if(sorted.length){
+        const [key,n] = sorted[0];
+        kTop.textContent = careersMap[key] || key;
+        kTopCount.textContent = `${n} elección${n===1?"":"es"}`;
+      }else{
+        kTop.textContent = "–"; kTopCount.textContent = "–";
+      }
+
+      const logins = getLogins();
+      kLastLogin.textContent = logins.length ? fmtDate(logins[logins.length-1].loginAt) : "–";
+
+      if(!rows.length){
+        tbody.innerHTML = `<tr><td colspan="7" class="empty">No hay registros para los filtros aplicados.</td></tr>`;
+        return;
+      }
+
+      const total = all.length || 1;
+      tbody.innerHTML = rows.map(r=>{
+        const pct = ((counts[r.careerKey]||0)*100/total).toFixed(1) + "%";
+        return `
+          <tr>
+            <td class="nowrap">${fmtDate(r.date)}</td>
+            <td>${r.name||""}</td>
+            <td>${r.email||""}</td>
+            <td><span class="badge">${careersMap[r.careerKey]||r.careerKey}</span></td>
+            <td class="nowrap">${pct}</td>
+            <td>${(r.careerText||"").replaceAll("<","&lt;")}</td>
+            <td>${(r.comment||"").replaceAll("<","&lt;")}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    // Export CSV
+    function toCSV(rows, counts, totalAll){
+      const header = ["fecha","nombre","correo","modalidad","porcentaje_total","resultado","comentario"];
+      const lines = [header.join(",")];
+      const total = totalAll || 1;
+      for(const r of rows){
+        const pct = ((counts[r.careerKey]||0)*100/total).toFixed(1) + "%";
+        const line = [
+          `"${fmtDate(r.date)}"`,
+          `"${(r.name||"").replace(/"/g,'""')}"`,
+          `"${(r.email||"").replace(/"/g,'""')}"`,
+          `"${careersMap[r.careerKey]||r.careerKey}"`,
+          `"${pct}"`,
+          `"${(r.careerText||"").replace(/"/g,'""')}"`,
+          `"${(r.comment||"").replace(/"/g,'""')}"`
+        ].join(",");
+        lines.push(line);
+      }
+      return lines.join("\n");
+    }
+
+    filterCareer.addEventListener('change', render);
+    search.addEventListener('input', render);
+
+    btnExport.addEventListener('click', ()=>{
+      const all = getSubs();
+      const q = (search.value||"").toLowerCase().trim();
+      const c = (filterCareer.value||"").trim();
+      const rows = all.filter(r=>{
+        const byCareer = c ? r.careerKey===c : true;
+        const blob = `${r.name} ${r.email} ${r.careerText} ${r.comment}`.toLowerCase();
+        const bySearch = q ? blob.includes(q) : true;
+        return byCareer && bySearch;
+      });
+      const counts = {};
+      for(const r of all){ counts[r.careerKey] = (counts[r.careerKey]||0)+1; }
+      const csv = toCSV(rows, counts, all.length);
+      const blob = new Blob([csv], {type:"text/csv;charset=utf-8"});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `tecspot_submissions_${Date.now()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    btnClear.addEventListener('click', ()=>{
+      if(!confirm("¿Seguro que querés borrar todos los envíos guardados en este navegador?")) return;
+      localStorage.removeItem('ts_submissions');
+      render();
+    });
+
+    btnLogout.addEventListener('click', ()=>{
+      localStorage.removeItem("ts_currentUser");
+      location.href = "index.html"; // ← corregido
+    });
+
+    // guard
+    (function guard(){
+      const user = JSON.parse(localStorage.getItem("ts_currentUser")||"null");
+      if(!user || user.role!=="admin"){ location.href="index.html"; }
+    })();
+
+    render();
+  </script>
+</body>
+</html>

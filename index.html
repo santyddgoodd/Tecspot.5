@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Inicio – TecSpot</title>
+  <link rel="stylesheet" href="test.css">
+</head>
+<body class="login-page">
+  <!-- Botón de tema -->
+  <button id="themeToggle" class="theme-toggle" aria-label="Cambiar tema">🌙</button>
+
+  <div class="login-card">
+    <h2>Iniciar Sesión</h2>
+    <form id="loginForm">
+      <label>Nombre y apellido</label>
+      <input required name="name" placeholder="Juan Pérez"/>
+
+      <label>Correo</label>
+      <input required type="email" name="email" placeholder="tu@email.com"/>
+      <div class="hint">Si usás <strong>tecspot@gmail.com</strong> entrarás como administrador.</div>
+
+      <button type="submit">Entrar</button>
+    </form>
+  </div>
+
+  <script>
+    const ADMIN_EMAIL = "tecspot@gmail.com";
+
+    function pushLS(key, obj) {
+      const arr = JSON.parse(localStorage.getItem(key) || "[]");
+      arr.push(obj);
+      localStorage.setItem(key, JSON.stringify(arr));
+    }
+
+    document.getElementById("loginForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const name = (fd.get("name") || "").toString().trim();
+      const email = (fd.get("email") || "").toString().trim().toLowerCase();
+      if(!name || !email) return;
+
+      const role = (email === ADMIN_EMAIL) ? "admin" : "user";
+      const loginAt = new Date().toISOString();
+      const user = { name, email, role, loginAt };
+
+      localStorage.setItem("ts_currentUser", JSON.stringify(user));
+      pushLS("ts_logins", { name, role, loginAt });
+
+      location.href = role === "admin" ? "admin.html" : "testvocacional.html";
+    });
+  </script>
+
+  <!-- Toggle de tema -->
+  <script>
+  (function(){
+    const KEY='ts_theme';
+    const root=document.documentElement;
+    const btn=document.getElementById('themeToggle');
+
+    function apply(theme){
+      root.setAttribute('data-theme', theme);
+      localStorage.setItem(KEY, theme);
+      if(btn) btn.textContent = theme==='dark' ? '☀️' : '🌙';
+    }
+
+    const saved = localStorage.getItem(KEY);
+    apply(saved || 'light');
+
+    btn?.addEventListener('click', ()=>{
+      const next = root.getAttribute('data-theme')==='dark' ? 'light' : 'dark';
+      apply(next);
+    });
+  })();
+  </script>
+</body>
+</html>
